@@ -74,6 +74,16 @@
       font: inherit;
     }
     input { width: 100%; margin: 4px 0; }
+    /* iPhone: без этого поле даты шире экрана */
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 48px;
+    }
+    input[type="date"]::-webkit-date-and-time-value { text-align: left; }
     input:focus { box-shadow: 0 0 10px #00e5ff80; }
     button {
       cursor: pointer;
@@ -490,6 +500,11 @@ function renderBlock(i) {
 function renderReview() {
   const notFull = st.sets.some((s, i) => s.length < st.sizes[i]);
 
+  // умеет ли это окно делиться файлами (внутри Telegram зависит от телефона)
+  const probe = new File([''], 'a.pdf', { type: 'application/pdf' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [probe] }));
+  const needBrowser = inTg && !canShare;   // единственный путь — через браузер
+
   $('app').innerHTML = `
     <h1>Проверьте программу</h1>
     ${notFull ? '<div class="warn">Есть незаполненные блоки. PDF всё равно можно сделать.</div>' : ''}
@@ -498,28 +513,31 @@ function renderReview() {
       ${s.map((t) => row(t, '')).join('') || '<small>Пусто</small>'}`).join('')}
     <div class="bar">
       <button id="back">Назад</button>
-      <button class="main" id="pdf">${inTg ? 'Открыть в браузере для PDF' : 'Поделиться PDF'}</button>
+      <button class="main" id="pdf">${needBrowser ? 'Открыть в браузере для PDF' : 'Сохранить или отправить PDF'}</button>
     </div>
+    ${inTg && canShare ? '<button class="pick" id="web">Не получилось? Открыть в браузере</button>' : ''}
     ${inTg ? '' : '<button class="pick" id="dl">Скачать PDF</button>'}`;
 
   $('back').onclick = () => { st.step--; render(); };
 
-  // Внутри Telegram: открываем ту же страницу в браузере, сет передаём в ссылке
-  if (inTg) {
-    $('pdf').onclick = () => tg.openLink(location.origin + location.pathname + '#d=' + enc(st));
-    return;
-  }
-
   const fileName = `setlist-${st.date}.pdf`;
-  $('dl').onclick = () => makePdf().save(fileName);
-  $('pdf').onclick = () => {
+  // открываем ту же страницу в браузере, сет передаём в ссылке
+  const openInBrowser = () => tg.openLink(location.origin + location.pathname + '#d=' + enc(st));
+
+  const share = () => {
     const file = new File([makePdf().output('blob')], fileName, { type: 'application/pdf' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file] }).catch(() => {});
-    } else {
-      makePdf().save(fileName);   // "поделиться" недоступно — скачиваем
-    }
+    navigator.share({ files: [file] }).catch((e) => {
+      if (e.name === 'AbortError') return;          // пользователь сам закрыл меню
+      if (inTg) openInBrowser(); else makePdf().save(fileName);
+    });
   };
+
+  if (needBrowser) $('pdf').onclick = openInBrowser;
+  else if (canShare) $('pdf').onclick = share;
+  else $('pdf').onclick = () => makePdf().save(fileName);
+
+  if ($('web')) $('web').onclick = openInBrowser;
+  if ($('dl')) $('dl').onclick = () => makePdf().save(fileName);
 }
 
 

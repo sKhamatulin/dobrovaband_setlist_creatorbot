@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сет-лист</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== Цвета: меняйте здесь ===== */
+    :root {
+      --bg: #05070f;     /* фон */
+      --card: #0c1322;   /* кнопки и поля */
+      --line: #1d3b57;   /* рамки */
+      --fg: #eaf8ff;     /* текст */
+      --ac: #00e5ff;     /* неоновый акцент */
+      color-scheme: dark;
+    }
+
+    /* ===== Страница и шапка ===== */
+    * { box-sizing: border-box; }
+    body {
+      max-width: 560px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      background-image:
+        linear-gradient(#00e5ff0d 1px, transparent 1px),
+        linear-gradient(90deg, #00e5ff0d 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--fg);
+      font: 16px/1.4 Onest, system-ui, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--ac);
+      box-shadow: 0 8px 12px -10px var(--ac);
+      font: 700 14px Unbounded, system-ui, sans-serif;
+      letter-spacing: .08em;
+    }
+    header img { height: 36px; max-width: 120px; object-fit: contain; }
+    header span { flex: 1; text-shadow: 0 0 8px var(--ac); }
+
+    /* ===== Тексты ===== */
+    h1 {
+      margin: 20px 0 12px;
+      font: 700 24px/1.2 Unbounded, system-ui, sans-serif;
+      text-shadow: 0 0 12px #00e5ff99;
+    }
+    h3 {
+      margin: 22px 0 8px;
+      color: var(--ac);
+      font: 500 15px Unbounded, system-ui, sans-serif;
+    }
+    label { display: block; margin-top: 10px; }
+    small { display: block; opacity: .65; }
+    summary { margin-top: 20px; color: var(--ac); cursor: pointer; }
+    .warn { color: #ff7ab8; }
+
+    /* ===== Поля и кнопки ===== */
+    input, button {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--card);
+      color: inherit;
+      font: inherit;
+    }
+    input { width: 100%; margin: 4px 0; }
+    input:focus { box-shadow: 0 0 10px #00e5ff80; }
+    button {
+      cursor: pointer;
+      /* срезанные углы */
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px),
+                         calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+    :focus-visible { outline: 2px solid var(--ac); outline-offset: -4px; }
+
+    .main {
+      flex: 1;
+      border-color: var(--ac);
+      background: var(--ac);
+      color: var(--bg);
+      font-weight: 600;
+    }
+    #reset { padding: 8px 10px; border-color: var(--ac); font-size: 13px; letter-spacing: 0; }
+
+    /* ===== Списки песен ===== */
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .row span { flex: 1; }
+    .row button { min-width: 44px; }
+    .pick { display: block; width: 100%; margin-top: 6px; text-align: left; }
+    #rec .pick { border-left: 3px solid var(--ac); }
+    .bar { display: flex; gap: 8px; margin-top: 24px; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <img src="logo.png" alt="" onerror="this.remove()">
+    <span>DOBROVA BAND</span>
+    <button id="reset">Сброс</button>
+  </header>
+  <main id="app"></main>
+
+<script>
+/* ==========================================================
+   Оглавление:
+   1. Настройки
+   2. Telegram, состояние, черновик
+   3. Вспомогательные функции
+   4. Рекомендации
+   5. Экраны: старт, сборка блока, проверка
+   6. PDF
+   7. Кнопка сброса, логотип, загрузка песен
+   ========================================================== */
+
+
+/* ===== 1. Настройки ===== */
+const DEFAULT_BLOCKS = 3;        // блоков по умолчанию
+const DEFAULT_SONGS = 7;         // песен в блоке по умолчанию
+const RECOMMENDATIONS = 3;       // сколько песен советовать
+const NY_FROM = '12-01';         // новогодний сезон: с 1 декабря (месяц-день)
+const NY_TO = '01-20';           // по 20 января
+const NY_TAG = 'НГ';             // пометка "tag" у новогодних песен
+const PDF_MAX_PT = 20;           // самый крупный шрифт в PDF
+
+
+/* ===== 2. Telegram, состояние, черновик ===== */
+const tg = window.Telegram && Telegram.WebApp;
+const inTg = !!(tg && tg.initData);   // true, если открыто внутри Telegram
+
+if (inTg) {
+  tg.ready();
+  tg.expand();
+  try {
+    tg.setHeaderColor('#05070f');
+    tg.setBackgroundColor('#05070f');
+  } catch (e) {}
+}
+
+// Пустой сет-лист
+function fresh() {
+  return {
+    date: new Date().toLocaleDateString('sv'),            // сегодня, ГГГГ-ММ-ДД
+    sizes: Array(DEFAULT_BLOCKS).fill(DEFAULT_SONGS),     // план: песен в каждом блоке
+    sets: Array.from({ length: DEFAULT_BLOCKS }, () => []), // выбранные песни
+    step: -1,  // экран: -1 старт, 0..N-1 сборка блока, N проверка
+  };
+}
+
+let db = [];        // все песни из tracks.json
+let dbError = '';   // текст ошибки загрузки
+let st = fresh();   // текущее состояние
+
+const $ = (id) => document.getElementById(id);
+
+// Состояние в строку и обратно (для черновика и ссылки в браузер)
+const enc = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+const dec = (str) => JSON.parse(decodeURIComponent(escape(atob(str))));
+
+function save() {
+  try { localStorage.setItem('setlist', enc(st)); } catch (e) {}
+}
+
+// Восстанавливаем сет из ссылки (#d=...) или из черновика
+try {
+  const fromLink = location.hash.startsWith('#d=');
+  const saved = fromLink ? location.hash.slice(3) : localStorage.getItem('setlist');
+  if (saved) st = dec(saved);
+  if (fromLink) history.replaceState(null, '', location.pathname);
+} catch (e) {}
+
+
+/* ===== 3. Вспомогательные функции ===== */
+
+// Чтобы кавычки и <> в названиях не ломали страницу
+const esc = (s) => String(s).replace(/[&<>"]/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Для поиска: без регистра, "ё" как "е", без апострофов
+const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[’‘`']/g, '');
+
+// Подходит ли песня: все набранные слова есть в исполнителе, названии или пометке
+function match(track, query) {
+  const text = norm(track.artist + ' ' + track.title + ' ' + (track.tag || ''));
+  return norm(query).split(/\s+/).every((word) => text.includes(word));
+}
+
+// По этому ключу узнаём, что песня уже в программе
+const id = (t) => (t.artist + '|' + t.title).toLowerCase();
+
+// Строка под названием песни
+const info = (t) => [t.artist, t.key, t.bpm && t.bpm + ' bpm', t.duration, t.tag]
+  .filter(Boolean).map(esc).join(', ');
+
+// Строка песни в списке; buttons — HTML кнопок справа
+const row = (t, buttons) =>
+  `<div class="row"><span>${esc(t.title)}<small>${info(t)}</small></span>${buttons}</div>`;
+
+// "3:30" -> 210 секунд; "4" -> 4 минуты; непонятное -> 0
+function secs(value) {
+  const m = /^\s*(\d+)(?::([0-5]?\d))?\s*$/.exec(value || '');
+  return m ? +m[1] * 60 + +(m[2] || 0) : 0;
+}
+
+// Общая длительность списка песен
+function total(list) {
+  let sum = 0;
+  let missing = 0;
+  list.forEach((t) => {
+    // в старом черновике длительности может не быть, тогда берём из базы
+    const inDb = db.find((d) => id(d) === id(t)) || {};
+    const v = secs(t.duration || inDb.duration);
+    if (v) sum += v; else missing++;
+  });
+  const time = `${Math.floor(sum / 60)}:${String(sum % 60).padStart(2, '0')}`;
+  return missing ? `${time} (без ${missing} песен)` : time;
+}
+
+// Кнопка с подтверждением: действие выполняется со второго нажатия
+function arm(button, label, action) {
+  if (button.dataset.sure) {
+    delete button.dataset.sure;
+    button.textContent = label.text;
+    action();
+    return;
+  }
+  button.dataset.sure = 1;
+  button.textContent = label.ask;
+  setTimeout(() => {
+    delete button.dataset.sure;
+    button.textContent = label.text;
+  }, 3000);
+}
+
+
+/* ===== 4. Рекомендации ===== */
+
+// Тональность -> место на квинтовом круге. Понимает "Am", "F#", "Bb", "Ам" (кириллица)
+function circle(key) {
+  const latin = { 'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E', 'Н': 'H', 'а': 'a', 'м': 'm' };
+  const text = String(key || '').trim()
+    .replace(/[АВСЕНам]/g, (c) => latin[c])
+    .replace(/^[a-h]/, (c) => c.toUpperCase());
+  const m = /^([A-GH])([#b♯♭]?)\s*(m(?!aj)|min)?/.exec(text);
+  if (!m) return null;
+
+  const [, note, sign, minor] = m;
+  let pitch = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11, H: 11 }[note];
+  if (sign) pitch += '#♯'.includes(sign) ? 1 : -1;
+  if (minor) pitch += 3;   // минор приравниваем к параллельному мажору
+  return { pos: ((pitch * 7) % 12 + 12) % 12 };
+}
+
+// Насколько песня b подходит после песни a: чем МЕНЬШЕ s, тем лучше
+function score(a, b) {
+  let s = 0;
+  const why = [];
+
+  // тональность
+  const x = circle(a.key);
+  const y = circle(b.key);
+  if (x && y) {
+    let d = Math.abs(x.pos - y.pos);
+    d = Math.min(d, 12 - d);
+    s += d;
+    if (d <= 1) why.push('тональность сочетается');
+  } else {
+    s += 3;   // тональность неизвестна
+  }
+
+  // темп
+  if (a.bpm && b.bpm) {
+    const d = Math.abs(a.bpm - b.bpm);
+    s += d / 20;
+    if (d <= 10) why.push('близкий темп');
+  } else {
+    s += 2;   // темп неизвестен
+  }
+
+  // тот же исполнитель подряд — хуже
+  if (a.artist && a.artist === b.artist) s += 3;
+
+  return { s, why: why.join(', ') };
+}
+
+// Попадает ли дата мероприятия в новогодний сезон
+function isNewYear() {
+  const monthDay = String(st.date).slice(5);
+  return !!monthDay && (monthDay >= NY_FROM || monthDay <= NY_TO);
+}
+
+// Лучшие песни после last из списка candidates
+function recommend(last, candidates) {
+  const rank = (t) => score(last, t).s - (t.tag === NY_TAG ? 1 : 0); // НГ чуть выше
+  return candidates
+    .filter((t) => isNewYear() || t.tag !== NY_TAG)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, RECOMMENDATIONS);
+}
+
+
+/* ===== 5. Экраны ===== */
+
+// Выбирает, какой экран показать
+function render() {
+  save();
+  if (st.step < 0) renderStart();
+  else if (st.step >= st.sets.length) renderReview();
+  else renderBlock(st.step);
+}
+
+// Экран 1: дата, число блоков и песен
+function renderStart() {
+  $('app').innerHTML = `
+    <h1>Новый сет-лист</h1>
+    <label>Дата<input type="date" id="date" value="${esc(st.date)}"></label>
+    <label>Сколько блоков<input type="number" id="n" min="1" max="6" value="${st.sets.length}"></label>
+    <div id="sizes"></div>
+    <div class="bar"><button class="main" id="go">Собрать блоки</button></div>`;
+
+  // поля "песен в блоке" — по одному на каждый блок
+  const drawSizes = () => {
+    const count = Math.min(6, Math.max(1, +$('n').value || 1));
+    $('sizes').innerHTML = Array.from({ length: count }, (_, k) => `
+      <label>Песен в блоке ${k + 1}
+        <input type="number" class="sz" min="1" max="30" value="${st.sizes[k] || DEFAULT_SONGS}">
+      </label>`).join('');
+  };
+  drawSizes();
+  $('n').oninput = drawSizes;
+
+  $('go').onclick = () => {
+    if (!$('date').value) {          // без даты дальше не пускаем
+      $('date').focus();
+      $('date').style.borderColor = '#ff7ab8';
+      return;
+    }
+    st.date = $('date').value;
+    st.sizes = [...document.querySelectorAll('.sz')].map((el) => +el.value || 1);
+    st.sets = st.sizes.map((_, k) => st.sets[k] || []);
+    st.step = 0;
+    render();
+  };
+}
+
+// Экран 2: сборка блока номер i (счёт с нуля)
+function renderBlock(i) {
+  const set = st.sets[i];
+  const size = st.sizes[i];
+  const isLast = i === st.sets.length - 1;
+
+  $('app').innerHTML = `
+    <h1>Блок ${i + 1} из ${st.sets.length}</h1>
+    <div>Выбрано ${set.length} из ${size}. Длительность ${total(set)}</div>
+    ${set.map((t, k) => row(t, `
+      <button data-up="${k}" aria-label="Выше">↑</button>
+      <button data-del="${k}" aria-label="Убрать">✕</button>`)).join('')}
+    ${set.length ? '<button class="pick" id="clear">Сбросить блок</button>' : ''}
+
+    <h3>Добавить песню</h3>
+    <div id="full" class="warn" role="status">${set.length >= size ? 'Блок заполнен.' : ''}</div>
+    <small>В базе песен: ${db.length}. ${esc(dbError)}</small>
+    <input id="q" placeholder="Название или исполнитель" autocomplete="off">
+    <div id="list"></div>
+    <div id="rec"></div>
+
+    <details>
+      <summary>Вписать свою песню</summary>
+      <input id="ca" placeholder="Исполнитель">
+      <input id="ct" placeholder="Название">
+      <div id="sug"></div>
+      <input id="ck" placeholder="Тональность, например Am">
+      <input id="cb" type="number" placeholder="BPM">
+      <input id="cd" placeholder="Длительность, например 3:30">
+      <button id="add">Добавить в блок</button>
+    </details>
+
+    <div class="bar">
+      <button id="back">Назад</button>
+      <button class="main" id="next">${isLast ? 'Проверить' : 'Следующий блок'}</button>
+    </div>`;
+
+  // песни, которых ещё нет ни в одном блоке
+  const used = new Set(st.sets.flat().map(id));
+  const free = () => db.filter((t) => !used.has(id(t)));
+  // последняя выбранная песня (в этом блоке или в предыдущих)
+  const last = set.at(-1) || st.sets.slice(0, i).flat().at(-1);
+
+  function add(track) {
+    if (set.length >= size) {
+      $('full').textContent = 'Блок заполнен. Уберите песню или вернитесь и увеличьте число.';
+      $('full').scrollIntoView({ block: 'center' });
+      return;
+    }
+    set.push(track);
+    render();
+  }
+
+  // Рисует кнопки-песни внутри элемента el
+  function show(el, heading, list, emptyText) {
+    const buttons = list.map((t, k) => {
+      const why = last ? score(last, t).why : '';
+      return `<button class="pick" data-k="${k}">${esc(t.title)}
+        <small>${info(t)}${why ? '. ' + why : ''}</small></button>`;
+    }).join('');
+    el.innerHTML = (heading ? `<h3>${heading}</h3>` : '') +
+      (buttons || `<small>${emptyText}</small>`);
+    el.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => add(list[b.dataset.k]); });
+  }
+
+  // поиск: пока что-то набрано, рекомендации скрыты
+  $('q').oninput = () => {
+    const query = $('q').value.trim();
+    $('rec').hidden = !!query;
+    if (query) show($('list'), '', free().filter((t) => match(t, query)), 'Ничего не нашлось');
+    else $('list').innerHTML = '';
+  };
+
+  if (last) {
+    show($('rec'), `Дальше после «${esc(last.title)}»`, recommend(last, free()),
+      'Все песни уже в программе');
+  }
+
+  // подсказки из базы в форме своей песни
+  const hint = () => {
+    const query = ($('ca').value + ' ' + $('ct').value).trim();
+    if (query.length > 1) show($('sug'), '', free().filter((t) => match(t, query)).slice(0, 4), '');
+    else $('sug').innerHTML = '';
+  };
+  $('ca').oninput = hint;
+  $('ct').oninput = hint;
+
+  // добавить свою песню
+  $('add').onclick = () => {
+    const title = $('ct').value.trim();
+    if (!title) {
+      $('ct').placeholder = 'Впишите название';
+      $('ct').focus();
+      return;
+    }
+    add({
+      artist: $('ca').value.trim(),
+      title,
+      key: $('ck').value.trim(),
+      bpm: +$('cb').value || 0,
+      duration: $('cd').value.trim(),
+    });
+  };
+
+  // убрать песню
+  $('app').querySelectorAll('[data-del]').forEach((b) => {
+    b.onclick = () => { set.splice(b.dataset.del, 1); render(); };
+  });
+  // поднять песню на одну позицию
+  $('app').querySelectorAll('[data-up]').forEach((b) => {
+    b.onclick = () => {
+      const k = +b.dataset.up;
+      if (!k) return;
+      [set[k - 1], set[k]] = [set[k], set[k - 1]];
+      render();
+    };
+  });
+  // очистить блок (с подтверждением)
+  if (set.length) {
+    $('clear').onclick = (e) => arm(e.currentTarget,
+      { text: 'Сбросить блок', ask: 'Нажмите ещё раз, чтобы очистить блок' },
+      () => { set.length = 0; render(); });
+  }
+
+  $('back').onclick = () => { st.step--; render(); };
+  $('next').onclick = () => { st.step++; render(); };
+}
+
+// Экран 3: проверка и получение PDF
+function renderReview() {
+  const notFull = st.sets.some((s, i) => s.length < st.sizes[i]);
+
+  $('app').innerHTML = `
+    <h1>Проверьте программу</h1>
+    ${notFull ? '<div class="warn">Есть незаполненные блоки. PDF всё равно можно сделать.</div>' : ''}
+    ${st.sets.map((s, i) => `
+      <h3>Блок ${i + 1} – ${total(s)}</h3>
+      ${s.map((t) => row(t, '')).join('') || '<small>Пусто</small>'}`).join('')}
+    <div class="bar">
+      <button id="back">Назад</button>
+      <button class="main" id="pdf">${inTg ? 'Открыть в браузере для PDF' : 'Поделиться PDF'}</button>
+    </div>
+    ${inTg ? '' : '<button class="pick" id="dl">Скачать PDF</button>'}`;
+
+  $('back').onclick = () => { st.step--; render(); };
+
+  // Внутри Telegram: открываем ту же страницу в браузере, сет передаём в ссылке
+  if (inTg) {
+    $('pdf').onclick = () => tg.openLink(location.origin + location.pathname + '#d=' + enc(st));
+    return;
+  }
+
+  const fileName = `setlist-${st.date}.pdf`;
+  $('dl').onclick = () => makePdf().save(fileName);
+  $('pdf').onclick = () => {
+    const file = new File([makePdf().output('blob')], fileName, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(() => {});
+    } else {
+      makePdf().save(fileName);   // "поделиться" недоступно — скачиваем
+    }
+  };
+}
+
+
+/* ===== 6. PDF =====
+   Лист A4 рисуется на canvas (1654 x 2339 точек = 200 dpi),
+   затем картинка вставляется в PDF. */
+function makePdf() {
+  const W = 1654;        // ширина листа
+  const H = 2339;        // высота листа
+  const M = 90;          // поля
+  const GAP = 60;        // расстояние между колонками
+  const LINE = 1.35;     // высота строки песни (в размерах шрифта)
+  const HEAD = 1.7;      // высота строки "Блок N"
+  const BLOCK_GAP = 1;   // дополнительный отступ между блоками
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const x = canvas.getContext('2d');
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = '#000';
+
+  /* --- Шапка: логотип, SET LIST, дата --- */
+  let top = M;           // откуда начинается список
+  if (logo.complete && logo.naturalWidth) {
+    const k = Math.min(420 / logo.naturalWidth, 200 / logo.naturalHeight);
+    const tmp = document.createElement('canvas');
+    tmp.width = logo.naturalWidth * k;
+    tmp.height = logo.naturalHeight * k;
+    const t = tmp.getContext('2d');
+    t.drawImage(logo, 0, 0, tmp.width, tmp.height);
+    // светлый логотип на белом листе перекрашиваем в чёрный
+    if (brightness(t, tmp.width, tmp.height) > 170) {
+      t.globalCompositeOperation = 'source-in';
+      t.fillStyle = '#000';
+      t.fillRect(0, 0, tmp.width, tmp.height);
+    }
+    x.drawImage(tmp, M, M);
+    top += 230;
+  } else {
+    top += 90;
+  }
+  x.textAlign = 'center';
+  x.font = 'bold 72px Arial';
+  x.fillText('SET LIST', W / 2, M + 90);
+  x.textAlign = 'right';
+  x.font = '54px Arial';
+  x.fillText(st.date.split('-').reverse().join('.'), W - M, M + 88);
+  x.textAlign = 'left';
+
+  /* --- Строки списка ---
+     p: куски текста слева, r: куски справа; кусок = [текст, стиль шрифта] */
+  const items = [];
+  st.sets.forEach((set, i) => {
+    items.push({ h: true, p: [['Блок ' + (i + 1), 'bold']], r: [[total(set), 'bold']] });
+    set.forEach((t, k) => {
+      const left = [[(k + 1) + '. ', '']];
+      if (t.artist) left.push([t.artist, 'bold'], [' — ', '']);
+      left.push([`"${t.title}"`, ''], ['.', '']);
+
+      const right = [];
+      if (t.key) right.push(['[', ''], [t.key, 'italic'], [']', '']);
+      if (t.key && t.bpm) right.push(['-', '']);
+      if (t.bpm) right.push([`[${t.bpm}bpm]`, '']);
+
+      items.push({ p: left, r: right });
+    });
+  });
+
+  /* --- Подбор размера шрифта --- */
+  const setFont = (style, size) => { x.font = `${style} ${size}px Arial`; };
+  const length = (parts, size) => parts.reduce((w, [text, style]) => {
+    setFont(style, size);
+    return w + x.measureText(text).width;
+  }, 0);
+  // ширина всей строки: левая часть + зазор + правая
+  const width = (item, size) =>
+    length(item.p, size) + (item.r.length ? size + length(item.r, size) : 0);
+  // высота строки номер j в колонке
+  const step = (item, j) => (item.h ? HEAD + (j ? BLOCK_GAP : 0) : LINE);
+  const height = (list) => list.reduce((sum, item, j) => sum + step(item, j), 0);
+
+  const maxSize = Math.floor(PDF_MAX_PT * 200 / 72);   // пункты -> точки при 200 dpi
+
+  // Самый крупный шрифт, при котором всё помещается в 1 или 2 колонки
+  function fit(columnCount) {
+    let columns = [items];
+    if (columnCount === 2) {
+      // ищем место разрыва, чтобы колонки были примерно равны
+      const taller = (k) => Math.max(height(items.slice(0, k)), height(items.slice(k)));
+      let best = 1;
+      for (let k = 2; k < items.length; k++) if (taller(k) < taller(best)) best = k;
+      columns = [items.slice(0, best), items.slice(best)];
+    }
+    const columnWidth = (W - 2 * M - (columnCount - 1) * GAP) / columnCount;
+    const fits = (size) => columns.every((list) =>
+      height(list) * size <= H - M - top &&
+      list.every((item) => width(item, size) <= columnWidth));
+    let size = maxSize;
+    while (size > 8 && !fits(size)) size--;
+    return { size, columns, columnWidth };
+  }
+
+  const one = fit(1);
+  const two = items.length > 1 ? fit(2) : one;
+  const layout = two.size > one.size ? two : one;   // берём вариант крупнее
+
+  /* --- Рисуем --- */
+  layout.columns.forEach((list, n) => {
+    const left = M + n * (layout.columnWidth + GAP);
+    let y = top;
+    list.forEach((item, j) => {
+      y += layout.size * step(item, j);
+      const draw = (parts, px) => parts.forEach(([text, style]) => {
+        setFont(style, layout.size);
+        x.fillText(text, px, y - layout.size * 0.3);
+        px += x.measureText(text).width;
+      });
+      draw(item.p, left);
+      draw(item.r, left + layout.columnWidth - length(item.r, layout.size));
+      if (item.h) x.fillRect(left, y - layout.size * 0.1, layout.columnWidth, 3); // черта
+    });
+  });
+
+  const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+  return pdf;
+}
+
+
+/* ===== 7. Сброс, логотип, загрузка песен ===== */
+$('reset').onclick = (e) => arm(e.currentTarget, { text: 'Сброс', ask: 'Точно?' }, () => {
+  st = fresh();
+  render();
+  try { localStorage.removeItem('setlist'); } catch (err) {}
+  scrollTo(0, 0);
+});
+
+// Средняя яркость непрозрачных точек картинки (0 чёрный, 255 белый)
+function brightness(context, w, h) {
+  const d = context.getImageData(0, 0, w, h).data;
+  let sum = 0;
+  let count = 0;
+  for (let j = 0; j < d.length; j += 4) {
+    if (d[j + 3] > 128) {
+      sum += (d[j] + d[j + 1] + d[j + 2]) / 3;
+      count++;
+    }
+  }
+  return count ? sum / count : 128;
+}
+
+const logo = new Image();   // логотип для PDF
+logo.src = 'logo.png';
+
+// Тёмный логотип в шапке делаем светлым
+const head = document.querySelector('header img');
+function fixLogo() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    x.drawImage(head, 0, 0, 64, 64);
+    if (brightness(x, 64, 64) < 90) head.style.filter = 'invert(1)';
+  } catch (e) {}
+}
+if (head) {
+  if (head.complete && head.naturalWidth) fixLogo();
+  else head.addEventListener('load', fixLogo);
+}
+
+// --- загрузка списка песен ---
+fetch('tracks.json?v=' + Date.now(), { cache: 'no-store' })   // ?v= чтобы не брать старый кэш
+  .then((r) => {
+    if (!r.ok) throw Error('файл tracks.json не найден рядом с index.html (код ' + r.status + ')');
+    return r.json();
+  })
+  .then((list) => {
+    db = list.map((t) => ({
+      artist: t.artist || '',
+      title: t.title || '',
+      key: t.key || '',
+      bpm: +t.bpm || 0,
+      tag: t.tag || '',
+      duration: t.duration || '',
+    }));
+    if (!db.length) dbError = 'Файл tracks.json пустой.';
+  })
+  .catch((e) => { dbError = 'Ошибка загрузки: ' + e.message; })
+  .then(render);
+</script>
+</body>
+</html>
