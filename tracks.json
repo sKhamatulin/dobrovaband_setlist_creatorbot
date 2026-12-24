@@ -1,272 +1,215 @@
 [
   {
-    "artist": "Т. Буланова",
-    "title": "Ясный мой свет + Bad Romance",
-    "key": "Am",
-    "bpm": 120,
-    "duration": "4:15"
-  },
-  {
     "artist": "2Маши",
     "title": "Босая",
-    "key": "Cm",
-    "bpm": 100,
-    "duration": "3:00"
+    "key": "Dm",
+    "bpm": 130,
+    "duration": "3:37"
   },
   {
     "artist": "2Маши",
     "title": "Мама я танцую",
-    "key": "Gm",
-    "bpm": 118,
-    "duration": "3:20"
+    "key": "Fm",
+    "bpm": 128,
+    "duration": "3:53"
   },
   {
     "artist": "La Bouche",
     "title": "Be My Lover + Асфальт",
-    "key": "Am",
-    "bpm": 134,
-    "duration": "4:40"
+    "key": "C#m",
+    "bpm": 135,
+    "duration": "3:39"
   },
   {
     "artist": "Paradisio",
     "title": "Bailando",
-    "key": "Bm",
-    "bpm": 132,
-    "duration": "2:50"
+    "key": "C#m",
+    "bpm": 133,
+    "duration": "3:23"
   },
   {
     "artist": "Shakira",
     "title": "Whenever, Wherever",
     "key": "C#m",
     "bpm": 108,
-    "duration": "2:55"
+    "duration": "3:19"
   },
   {
     "artist": "Zivert",
     "title": "Beverly Hills",
-    "key": "Fm",
-    "bpm": 112,
-    "duration": "3:55"
-  },
-  {
-    "artist": "И. Алегрова",
-    "title": "Угонщица",
-    "key": "Dm",
-    "bpm": 126,
-    "duration": "3:30"
-  },
-  {
-    "artist": "Demo",
-    "title": "Солнышко",
     "key": "Am",
-    "bpm": 136,
-    "duration": "2:55"
+    "bpm": 125,
+    "duration": "3:36"
   },
   {
-    "artist": "Моя Мишель",
-    "title": "Зима в сердце",
+    "artist": "И. Аллегрова",
+    "title": "Угонщица",
     "key": "Em",
-    "bpm": 96,
-    "duration": "3:15"
-  },
-  {
-    "artist": "Анна Асти",
-    "title": "По барам + Satisfaction",
-    "key": "F#m",
-    "bpm": 126,
-    "duration": "4:35"
+    "bpm": 128,
+    "duration": "3:51"
   },
   {
     "artist": "Artik & Asti",
     "title": "СО2",
-    "key": "Bm",
-    "bpm": 100,
-    "duration": "2:50"
+    "key": "Dm",
+    "bpm": 118,
+    "duration": "3:28"
   },
   {
-    "artist": "Artik & Asti",
-    "title": "Качели",
-    "key": "Gm",
-    "bpm": 104,
-    "duration": "3:30"
-  },
-  {
-    "artist": "Artik & Asti",
+    "artist": "Анна Асти",
     "title": "Девочка танцуй",
     "key": "Am",
-    "bpm": 122,
-    "duration": "3:05"
+    "bpm": 128,
+    "duration": "4:01"
   },
   {
-    "artist": "Artik & Asti",
-    "title": "Все мимо",
+    "artist": "Анна Асти",
+    "title": "По барам + Satisfaction",
+    "key": "C#m",
+    "bpm": 130,
+    "duration": "4:10"
+  },
+  {
+    "artist": "Т. Буланова",
+    "title": "Ясный мой свет + Bad Romance",
+    "key": "Am",
+    "bpm": 130,
+    "duration": "3:27"
+  },
+  {
+    "artist": "Demo",
+    "title": "Солнышко",
     "key": "Cm",
-    "bpm": 98,
-    "duration": "2:50"
+    "bpm": 138,
+    "duration": "4:04"
+  },
+  {
+    "artist": "Ева Власова",
+    "title": "Вчера + Трава у дома",
+    "key": "Dm",
+    "bpm": 139,
+    "duration": "3:43"
+  },
+  {
+    "artist": "Анна Асти",
+    "title": "Звенит январская вьюга",
+    "key": "F#m",
+    "bpm": 130,
+    "tag": "НГ",
+    "duration": "3:40"
+  },
+  {
+    "artist": "Моя Мишель",
+    "title": "Зима в сердце + SLTS",
+    "key": "Fm",
+    "bpm": 120,
+    "duration": "3:59"
+  },
+  {
+    "artist": "Анна Асти",
+    "title": "Качели",
+    "key": "Dm",
+    "bpm": 128,
+    "duration": "3:29"
   },
   {
     "artist": "КИШ",
     "title": "Кукла колдуна",
-    "key": "Em",
-    "bpm": 140,
-    "duration": "2:55"
+    "key": "Dm",
+    "bpm": 147,
+    "duration": "3:36"
   },
   {
     "artist": "Ricchi e Poveri",
     "title": "Mamma Maria",
-    "key": "C",
-    "bpm": 128,
-    "duration": "3:20"
-  },
-  {
-    "artist": "Ю. Шатунов",
-    "title": "Белые розы",
-    "key": "Am",
-    "bpm": 116,
-    "duration": "3:20"
-  },
-  {
-    "artist": "Мираж",
-    "title": "Музыка нас связала + Наступает ночь",
-    "key": "Dm",
-    "bpm": 124,
-    "duration": "3:55"
-  },
-  {
-    "artist": "С. Ротару",
-    "title": "Хуторянка",
-    "key": "Am",
-    "bpm": 130,
-    "duration": "3:05"
-  },
-  {
-    "artist": "Л. Чеботина",
-    "title": "Солнце Монако",
-    "key": "F#m",
-    "bpm": 105,
-    "duration": "2:55"
-  },
-  {
-    "artist": "Reflex",
-    "title": "Танцы",
-    "key": "Em",
-    "bpm": 128,
-    "duration": "3:30"
-  },
-  {
-    "artist": "Reflex",
-    "title": "Нон стоп",
-    "key": "Am",
-    "bpm": 132,
-    "duration": "3:20"
-  },
-  {
-    "artist": "Невеста",
-    "title": "Позвони мне, позови",
-    "key": "Dm",
-    "bpm": 110,
-    "duration": "2:50"
-  },
-  {
-    "artist": "Пропаганда",
-    "title": "Яблоки ела",
-    "key": "Gm",
-    "bpm": 114,
-    "duration": "3:55"
+    "key": "A#",
+    "bpm": 145,
+    "duration": "3:00"
   },
   {
     "artist": "Меладзе",
     "title": "Красиво",
+    "key": "Dm",
+    "bpm": 134,
+    "duration": "3:36"
+  },
+  {
+    "artist": "Мираж",
+    "title": "Музыка нас связала + Наступает ночь",
+    "key": "Em",
+    "bpm": 130,
+    "duration": "3:46"
+  },
+  {
+    "artist": "Л. Чеботина",
+    "title": "Солнце Монако",
     "key": "Bm",
-    "bpm": 120,
-    "duration": "3:35"
+    "bpm": 135,
+    "duration": "2:45"
   },
   {
-    "artist": "Ева Власова",
-    "title": "Вчера",
-    "key": "Fm",
-    "bpm": 90,
-    "duration": "2:55"
-  },
-  {
-    "artist": "Краски",
-    "title": "А он не знает ничего",
-    "key": "Am",
+    "artist": "Невеста",
+    "title": "Позвони мне, позови",
+    "key": "Bm",
     "bpm": 128,
-    "duration": "3:05"
+    "duration": "3:46"
+  },
+  {
+    "artist": "Reflex",
+    "title": "Нон стоп",
+    "key": "Gm",
+    "bpm": 130,
+    "duration": "3:45"
+  },
+  {
+    "artist": "Пропаганда",
+    "title": "Яблоки ела",
+    "key": "Am",
+    "bpm": 130,
+    "duration": "3:55"
+  },
+  {
+    "artist": "Reflex",
+    "title": "Танцы",
+    "key": "Dm",
+    "bpm": 138,
+    "duration": "4:00"
   },
   {
     "artist": "С. Ротару",
     "title": "Луна Луна",
     "key": "Em",
-    "bpm": 122,
-    "duration": "3:40"
-  },
-  {
-    "artist": "Жанна Фриске",
-    "title": "Ла-Ла-Ла",
-    "key": "Cm",
-    "bpm": 126,
-    "duration": "3:40"
-  },
-  {
-    "artist": "Modern Talking",
-    "title": "You’re my heart you’re my soul",
-    "key": "Fm",
-    "bpm": 118,
-    "duration": "3:35"
-  },
-  {
-    "artist": "ВиаГра",
-    "title": "У меня появился другой",
-    "key": "Gm",
-    "bpm": 108,
-    "duration": "2:50"
-  },
-  {
-    "artist": "SeeYa",
-    "title": "Chocolata (papito)",
-    "key": "Am",
-    "bpm": 128,
-    "duration": "3:35"
-  },
-  {
-    "artist": "Ёлка",
-    "title": "Прованс",
-    "key": "G",
-    "bpm": 102,
-    "duration": "3:35"
-  },
-  {
-    "artist": "Анна Асти",
-    "title": "Звенит январская вьюга",
-    "key": "Am",
-    "bpm": 124,
-    "tag": "НГ",
-    "duration": "3:20"
+    "bpm": 137,
+    "duration": "3:59"
   },
   {
     "artist": "С. Ротару",
-    "title": "Белая зима",
+    "title": "Белая зима + Weeknd",
     "key": "Dm",
-    "bpm": 112,
+    "bpm": 160,
     "tag": "НГ",
-    "duration": "2:50"
+    "duration": "3:44"
+  },
+  {
+    "artist": "С. Ротару",
+    "title": "Хуторянка",
+    "key": "Cm",
+    "bpm": 126,
+    "duration": "3:15"
   },
   {
     "artist": "Самоцветы",
     "title": "Синий Иней",
-    "key": "Em",
-    "bpm": 118,
+    "key": "C#m",
+    "bpm": 124,
     "tag": "НГ",
-    "duration": "3:05"
+    "duration": "3:33"
   },
   {
-    "artist": "Wham!",
-    "title": "Last Christmas",
-    "key": "D",
-    "bpm": 107,
-    "tag": "НГ",
-    "duration": "2:50"
+    "artist": "Ю. Шатунов",
+    "title": "Белые розы",
+    "key": "Gm",
+    "bpm": 128,
+    "duration": "4:42"
   }
 ]
