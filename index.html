@@ -74,6 +74,23 @@
       font: inherit;
     }
     input { width: 100%; margin: 4px 0; }
+    /* кнопка "Выбрать из списка": открывает системный список телефона */
+    select {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      margin: 4px 0;
+      padding: 12px;
+      border: 1px solid var(--ac);
+      border-radius: 0;
+      background: var(--card);
+      color: var(--ac);
+      font: inherit;
+      text-align: center;
+      text-align-last: center;
+      cursor: pointer;
+    }
     /* iPhone: без этого поле даты шире экрана */
     input[type="date"] {
       -webkit-appearance: none;
@@ -387,6 +404,7 @@ function renderBlock(i) {
     <small>В базе песен: ${db.length}. ${esc(dbError)}</small>
     <input id="q" placeholder="Название или исполнитель" autocomplete="off">
     <div id="list"></div>
+    <select id="all" aria-label="Выбрать из списка"></select>
     <div id="rec"></div>
 
     <details>
@@ -432,6 +450,15 @@ function renderBlock(i) {
       (buttons || `<small>${emptyText}</small>`);
     el.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => add(list[b.dataset.k]); });
   }
+
+  // системный список: все свободные песни по алфавиту "исполнитель — название"
+  const fullName = (t) => (t.artist ? t.artist + ' — ' : '') + t.title;
+  const short = (text) => (text.length > 40 ? text.slice(0, 39) + '…' : text);
+  const sorted = free().sort((a, b) => fullName(a).localeCompare(fullName(b), 'ru'));
+  $('all').innerHTML = '<option value="" selected disabled>Выбрать из списка ▾</option>' +
+    sorted.map((t, k) => `<option value="${k}">${esc(short(fullName(t)))}</option>`).join('');
+  $('all').disabled = set.length >= size || !sorted.length;
+  $('all').onchange = (e) => add(sorted[+e.target.value]);
 
   // поиск: пока что-то набрано, рекомендации скрыты
   $('q').oninput = () => {
@@ -599,12 +626,10 @@ function makePdf() {
       if (t.artist) left.push([t.artist, 'bold'], [' — ', '']);
       left.push([`"${t.title}"`, ''], ['.', '']);
 
-      const right = [];
-      if (t.key) right.push(['[', ''], [t.key, 'italic'], [']', '']);
-      if (t.key && t.bpm) right.push(['-', '']);
-      if (t.bpm) right.push([`[${t.bpm}bpm]`, '']);
-
-      items.push({ p: left, r: right });
+      // тональность и темп — две отдельные колонки справа
+      const key = t.key ? [['[', ''], [t.key, 'italic'], [']', '']] : [];
+      const bpm = t.bpm ? [[`${t.bpm}bpm`, '']] : [];
+      items.push({ p: left, key, bpm });
     });
   });
 
@@ -614,9 +639,18 @@ function makePdf() {
     setFont(style, size);
     return w + x.measureText(text).width;
   }, 0);
+  // ширина колонки = самое широкое значение во всём сет-листе
+  const widest = (field, size) =>
+    Math.max(0, ...items.map((item) => length(item[field] || [], size)));
+  // позиции колонок тональности, тире и темпа (отсчёт от начала правой части)
+  const tailLayout = (size) => {
+    const dash = widest('key', size) + size * 0.3;
+    const bpm = dash + length([['-', '']], size) + size * 0.3;
+    return { dash, bpm, total: bpm + widest('bpm', size) };
+  };
   // ширина всей строки: левая часть + зазор + правая
-  const width = (item, size) =>
-    length(item.p, size) + (item.r.length ? size + length(item.r, size) : 0);
+  const width = (item, size) => length(item.p, size) +
+    (item.h ? size + length(item.r, size) : size + tailLayout(size).total);
   // высота строки номер j в колонке
   const step = (item, j) => (item.h ? HEAD + (j ? BLOCK_GAP : 0) : LINE);
   const height = (list) => list.reduce((sum, item, j) => sum + step(item, j), 0);
@@ -658,7 +692,16 @@ function makePdf() {
         px += x.measureText(text).width;
       });
       draw(item.p, left);
-      draw(item.r, left + layout.columnWidth - length(item.r, layout.size));
+      if (item.h) {
+        // длительность блока — по правому краю
+        draw(item.r, left + layout.columnWidth - length(item.r, layout.size));
+      } else {
+        const tail = tailLayout(layout.size);
+        const start = left + layout.columnWidth - tail.total;
+        draw(item.key, start);
+        if (item.key.length && item.bpm.length) draw([['-', '']], start + tail.dash);
+        draw(item.bpm, start + tail.bpm);
+      }
       if (item.h) x.fillRect(left, y - layout.size * 0.1, layout.columnWidth, 3); // черта
     });
   });
